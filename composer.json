@@ -1,6 +1,6 @@
 {
   "name": "localzet/events",
-  "description": "Simple Events Manage Library",
+  "description": "In-process event dispatch with exact and prefix listeners.",
   "type": "library",
   "keywords": [
     "localzet",
@@ -26,5 +26,9 @@
   },
   "require": {
     "php": ">=8.0"
+  },
+  "scripts": {
+    "test": "php tests/regression.php",
+    "lint": "find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l"
   }
 }
