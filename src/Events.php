@@ -1,7 +1,16 @@
 <?php
 
+/**
+ * @package Localzet Events
+ * @link https://github.com/localzet/Events
+ * @author Ivan Zorin <creator@localzet.com>
+ * @copyright Copyright (c) 2026 Localzet Group
+ * @license https://www.gnu.org/licenses/agpl-3.0 GNU Affero General Public License v3.0 or later
+ */
+
 namespace localzet;
 
+use InvalidArgumentException;
 use Throwable;
 
 class Events
@@ -30,11 +39,14 @@ class Events
      */
     public static function on(string $eventName, callable|array $listener): int
     {
-        if (is_array($listener)) {
+        if (is_array($listener) && !is_callable($listener)) {
             $listener = array_values($listener);
-            if (is_string($listener[0]) && class_exists($listener[0])) {
+            if (count($listener) === 2 && is_string($listener[0]) && class_exists($listener[0]) && is_string($listener[1])) {
                 $listener = [new $listener[0](), $listener[1]];
             }
+        }
+        if (!is_callable($listener)) {
+            throw new InvalidArgumentException('Event listener must be callable.');
         }
 
         $map = str_ends_with($eventName, '*') ? 'prefixEventMap' : 'eventMap';
@@ -52,8 +64,10 @@ class Events
      */
     public static function off(string $eventName, int $id): int
     {
-        if (isset(static::$eventMap[$eventName][$id])) {
-            unset(static::$eventMap[$eventName][$id]);
+        $map = str_ends_with($eventName, '*') ? 'prefixEventMap' : 'eventMap';
+        $name = rtrim($eventName, '*');
+        if (isset(static::${$map}[$name][$id])) {
+            unset(static::${$map}[$name][$id]);
             return 1;
         }
         return 0;
@@ -100,7 +114,7 @@ class Events
         $listeners = static::$eventMap[$eventName] ?? [];
         foreach (static::$prefixEventMap as $name => $callbackItems) {
             if (str_starts_with($eventName, $name)) {
-                $listeners = array_merge($listeners, $callbackItems);
+                $listeners += $callbackItems;
             }
         }
         ksort($listeners);
@@ -116,9 +130,11 @@ class Events
     {
         $listeners = [];
 
-        foreach (array_merge(static::$eventMap, static::$prefixEventMap) as $eventName => $callbackItems) {
-            foreach ($callbackItems as $id => $callbackItem) {
-                $listeners[$id] = [$eventName . (isset(static::$prefixEventMap[$eventName]) ? '*' : ''), $callbackItem];
+        foreach (['eventMap' => '', 'prefixEventMap' => '*'] as $map => $suffix) {
+            foreach (static::${$map} as $eventName => $callbackItems) {
+                foreach ($callbackItems as $id => $callbackItem) {
+                    $listeners[$id] = [$eventName . $suffix, $callbackItem];
+                }
             }
         }
 
