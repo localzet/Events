@@ -1,106 +1,54 @@
-<p align="center"><a href="https://www.localzet.com" target="_blank">
-  <img src="https://cdn.localzet.com/assets/media/logos/ZorinProjectsSP.svg" width="400">
-</a></p>
+# Localzet Events
 
-<p align="center">
-  <a href="https://packagist.org/packages/localzet/events">
-  <img src="https://img.shields.io/packagist/dt/localzet/events?label=%D0%A1%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F" alt="Скачивания">
-</a>
-  <a href="https://github.com/localzet/Events">
-  <img src="https://img.shields.io/github/commit-activity/t/localzet/Events?label=%D0%9A%D0%BE%D0%BC%D0%BC%D0%B8%D1%82%D1%8B" alt="Коммиты">
-</a>
-  <a href="https://packagist.org/packages/localzet/events">
-  <img src="https://img.shields.io/packagist/v/localzet/events?label=%D0%92%D0%B5%D1%80%D1%81%D0%B8%D1%8F" alt="Версия">
-</a>
-  <a href="https://packagist.org/packages/localzet/events">
-  <img src="https://img.shields.io/packagist/dependency-v/localzet/events/php?label=PHP" alt="Версия PHP">
-</a>
-  <a href="https://github.com/localzet/Events">
-  <img src="https://img.shields.io/github/license/localzet/Events?label=%D0%9B%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F" alt="Лицензия">
-</a>
-</p>
+[Русская документация](README.ru.md)
 
-# Библиотека событий
+In-process event dispatch with exact and prefix listeners.
 
-Localzet Events — это простая и эффективная система управления событиями для PHP приложений. Она позволяет легко регистрировать, вызывать и управлять событиями.
+## Status and compatibility
 
-## Установка
+Listener exceptions are collected in emit() results. A false response stops propagation; halt returns the first non-null result.
 
-Вы можете установить библиотеку с помощью Composer. Просто выполните команду:
+## Dependencies
+
+- `php`: `>=8.0`
+
+## Installation
 
 ```sh
 composer require localzet/events
 ```
 
-## Использование
-
-### Регистрация обработчиков событий
-
-Вы можете регистрировать обработчики событий с помощью метода `on`. Метод `on` принимает имя события и callable или массив в качестве обработчика.
+## Example
 
 ```php
+require __DIR__ . '/vendor/autoload.php';
+
 use localzet\Events;
 
-// Регистрация простого callable обработчика
-Events::on('user.created', function($data, $eventName) {
-    echo "Пользователь создан с данными: " . json_encode($data);
-});
-
-// Регистрация метода класса в качестве обработчика
-Events::on('user.deleted', [UserHandler::class, 'handleUserDeleted']);
+$id = Events::on('user.*', static fn(array $data, string $event): string => $event);
+$responses = Events::emit('user.created', ['id' => 1]);
+Events::off('user.*', $id);
 ```
 
-### Вызов событий
+`listeners()` returns matching callbacks; `list()` returns registered listeners with their names and IDs. Exact and prefix listeners run in registration order. Class-based instance handlers must support construction without arguments; static callbacks are not instantiated.
 
-Чтобы вызвать событие, используйте метод `emit`. Метод `emit` принимает имя события, данные и необязательный флаг остановки. Флаг остановки прекращает выполнение после первого обработчика, вернувшего ненулевой ответ.
+## Development checks
 
-```php
-// Вызов события
-$data = ['id' => 1, 'name' => 'John Doe'];
-Events::emit('user.created', $data);
+```sh
+composer validate --strict
+composer install
+composer dump-autoload --optimize --strict-psr
+composer lint
+composer test
 ```
 
-### Удаление обработчиков событий
+Installation, lint and autoload checks do not establish end-to-end behavior or production readiness.
 
-Вы можете удалить обработчики событий с помощью метода `off`. Метод `off` требует имя события и ID обработчика.
+[Historical usage notes](docs/legacy-readme.md) need verification against the current API.
 
-```php
-$listenerId = Events::on('user.updated', function($data, $eventName) {
-    echo "Пользователь обновлен с данными: " . json_encode($data);
-});
+## Author and license
 
-// Удаление обработчика
-Events::off('user.updated', $listenerId);
-```
+Ivan Zorin (`localzet`), <creator@localzet.com>, https://www.localzet.com.
+Source: https://github.com/localzet/Events. AGPL-3.0-or-later; [LICENSE](LICENSE). Original copyright and third-party licenses remain applicable.
 
-### Список всех обработчиков событий
-
-Вы можете получить список всех зарегистрированных обработчиков событий с помощью метода `list`.
-
-```php
-$listeners = Events::list();
-print_r($listeners);
-```
-
-### Проверка наличия обработчиков событий
-
-Чтобы проверить, есть ли зарегистрированные обработчики для конкретного события, используйте метод `has`.
-
-```php
-if (Events::has('user.created')) {
-    echo "Есть обработчики для события user.created.";
-}
-```
-
-## Продвинутые функции
-
-### Обработчики событий с префиксами
-
-Вы можете регистрировать обработчики для событий с общим префиксом, используя символ `*`.
-
-```php
-// Регистрация обработчика для всех событий user.*
-Events::on('user.*', function($data, $eventName) {
-    echo "Событие $eventName вызвано с данными: " . json_encode($data);
-});
-```
+[Authors](.github/AUTHORS.md) · [Contributing](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md)
