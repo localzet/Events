@@ -6,7 +6,7 @@ In-process event dispatch with exact and prefix listeners.
 
 ## Status and compatibility
 
-Listener exceptions are collected in emit() results. A false response stops propagation; halt returns the first non-null result.
+By default, `emit()` returns an array of listener results, including exceptions thrown by listeners. A `false` result stops propagation. With `halt: true`, `emit()` skips exceptions and returns the first result other than `null` (including `0`, `false` and the empty string), or `null` if there is no such result.
 
 ## Dependencies
 
@@ -28,6 +28,14 @@ use localzet\Events;
 $id = Events::on('user.*', static fn(array $data, string $event): string => $event);
 $responses = Events::emit('user.created', ['id' => 1]);
 Events::off('user.*', $id);
+```
+
+A zero discount is a valid result, not a missing value:
+
+```php
+$listener = Events::on('cart.discount.lookup', static fn(): int => 0);
+$discount = Events::emit('cart.discount.lookup', [], halt: true); // 0
+Events::off('cart.discount.lookup', $listener);
 ```
 
 `listeners()` returns matching callbacks; `list()` returns registered listeners with their names and IDs. Exact and prefix listeners run in registration order. Class-based instance handlers must support construction without arguments; static callbacks are not instantiated.
